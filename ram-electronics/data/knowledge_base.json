@@ -1,0 +1,569 @@
+{
+  "_meta": {
+    "schema_version": 1,
+    "kb_version": "2026-12-09",
+    "descripcion": "Base de conocimiento ÚNICA del agente de WhatsApp, del generador de guiones y de la landing. Lo que no esté aquí, el sistema no lo afirma.",
+    "como_editar": [
+      "Reemplaza cada marcador [COMPLETAR_...] por el dato real. Mientras un valor contenga [COMPLETAR_, el sistema lo trata como DESCONOCIDO: nunca lo muestra y responde que un asesor lo confirma.",
+      "Para que el agente pueda decir que se repara un modelo, cambia su status de \"por_confirmar\" a \"confirmado\". Los modelos por_confirmar o no listados nunca se prometen.",
+      "Los tiempos van en días hábiles y la garantía en meses: escribe solo el número o un rango (p. ej. \"5\" o \"5 a 10\").",
+      "Después de editar corre: python -m app.knowledge --verificar  y  python -m app.knowledge --exportar-faqs (regenera data/faqs.md)."
+    ],
+    "revisar_antes_de_produccion": [
+      "services: confirma que cada servicio y su descripción corresponden a lo que realmente hace el laboratorio",
+      "process: confirma los pasos del proceso de diagnóstico",
+      "pricing.policy: confirma que el precio se define después del diagnóstico",
+      "logistics.foreign_shipping.packing_tips: ajusta las recomendaciones de empaque",
+      "models: cambia a confirmado solo los modelos que ya han reparado con éxito",
+      "faqs: revisa redacción y respuestas"
+    ]
+  },
+  "company": {
+    "name": "RAM Electronics",
+    "tagline": "Reparación a nivel componente y reacondicionamiento de equipo de telecomunicaciones",
+    "description": "Laboratorio en la Ciudad de México especializado en reparación a nivel componente de tarjetas electrónicas (PCB) y en reacondicionamiento de equipo de telecomunicaciones: OLT, ONT y STB.",
+    "target_customers": [
+      "Proveedores de internet (ISP y WISP)",
+      "Cableras y operadores de TV de paga",
+      "Integradores de redes de fibra óptica"
+    ],
+    "value_proposition": [
+      "Recuperar equipo dañado que está detenido en bodega en lugar de darlo de baja",
+      "Reparación a nivel componente: se identifica y se reemplaza la pieza dañada de la tarjeta, no solo se cambian módulos completos",
+      "Atención a lotes de equipos para operadores"
+    ],
+    "certifications": "[COMPLETAR_CERTIFICACIONES_O_DEJAR_VACIO]",
+    "years_in_operation": "[COMPLETAR_ANIOS_DE_OPERACION]"
+  },
+  "location": {
+    "city": "Ciudad de México",
+    "area": "zona de Metro La Raza, colonia Vallejo",
+    "address": "[COMPLETAR_DIRECCION]",
+    "maps_url": "[COMPLETAR_URL_GOOGLE_MAPS]",
+    "reception_hours": "[COMPLETAR_HORARIO_RECEPCION]",
+    "reception_requires_appointment": "[COMPLETAR_SI_REQUIERE_CITA]"
+  },
+  "contact": {
+    "whatsapp_number": "[COMPLETAR_WHATSAPP_CON_LADA_PAIS_SIN_MAS]",
+    "phone": "[COMPLETAR_TELEFONO]",
+    "email": "[COMPLETAR_CORREO_VENTAS]",
+    "website": "[COMPLETAR_SITIO_WEB]",
+    "business_hours": "[COMPLETAR_HORARIO_ATENCION]"
+  },
+  "equipment_types": {
+    "OLT": {
+      "name": "OLT (Optical Line Terminal)",
+      "description": "Equipo de cabecera de redes PON (GPON/EPON) que concentra a los usuarios de fibra óptica.",
+      "synonyms": [
+        "olt",
+        "terminal de linea optica",
+        "cabecera",
+        "tarjeta pon",
+        "tarjeta gpon",
+        "tarjeta epon",
+        "tarjeta de control",
+        "tarjeta controladora",
+        "chasis",
+        "fuente de olt"
+      ],
+      "services": [
+        {
+          "id": "olt_chasis",
+          "name": "Chasis",
+          "description": "Diagnóstico y reparación a nivel componente del chasis y su backplane."
+        },
+        {
+          "id": "olt_control",
+          "name": "Tarjetas de control",
+          "description": "Diagnóstico y reparación a nivel componente de tarjetas de control y conmutación."
+        },
+        {
+          "id": "olt_pon",
+          "name": "Tarjetas PON",
+          "description": "Diagnóstico y reparación a nivel componente de tarjetas de servicio PON (GPON/EPON)."
+        },
+        {
+          "id": "olt_power",
+          "name": "Fuentes de poder",
+          "description": "Diagnóstico y reparación a nivel componente de fuentes y tarjetas de alimentación."
+        }
+      ],
+      "common_symptoms": [
+        "no enciende",
+        "se reinicia",
+        "puertos PON sin señal",
+        "alarma de tarjeta",
+        "tarjeta no reconocida por el chasis",
+        "fuente sin salida"
+      ]
+    },
+    "ONT": {
+      "name": "ONT (Optical Network Terminal)",
+      "description": "Equipo que se instala en el domicilio o negocio del suscriptor de fibra óptica (módem de fibra).",
+      "synonyms": [
+        "ont",
+        "onu",
+        "modem de fibra",
+        "modem",
+        "router de fibra",
+        "equipo de cliente",
+        "cpe"
+      ],
+      "services": [
+        {
+          "id": "ont_repair",
+          "name": "Reparación a nivel componente",
+          "description": "Diagnóstico de la tarjeta y reemplazo del componente dañado."
+        },
+        {
+          "id": "ont_refurbish",
+          "name": "Reacondicionamiento de lotes",
+          "description": "Revisión, limpieza, pruebas funcionales y restablecimiento a valores de fábrica para reintegrar el equipo al inventario."
+        }
+      ],
+      "common_symptoms": [
+        "no enciende",
+        "luz LOS encendida",
+        "no levanta PON",
+        "puertos LAN sin enlace",
+        "WiFi sin señal",
+        "se reinicia",
+        "conector o puerto dañado"
+      ]
+    },
+    "STB": {
+      "name": "STB (Set-Top Box / decodificador)",
+      "description": "Decodificador de TV de paga (cable o IPTV) que se instala con el suscriptor.",
+      "synonyms": [
+        "stb",
+        "set top box",
+        "set-top box",
+        "decodificador",
+        "deco",
+        "caja de tv",
+        "receptor",
+        "iptv"
+      ],
+      "services": [
+        {
+          "id": "stb_repair",
+          "name": "Reparación a nivel componente",
+          "description": "Diagnóstico de la tarjeta y reemplazo del componente dañado."
+        },
+        {
+          "id": "stb_refurbish",
+          "name": "Reacondicionamiento de lotes",
+          "description": "Revisión, limpieza, pruebas funcionales y restablecimiento a valores de fábrica para reintegrar el equipo al inventario."
+        }
+      ],
+      "common_symptoms": [
+        "no enciende",
+        "sin imagen",
+        "sin señal",
+        "se congela",
+        "no lee tarjeta",
+        "control o puerto dañado"
+      ]
+    }
+  },
+  "brands": [
+    {
+      "name": "Huawei",
+      "aliases": [
+        "huawei"
+      ],
+      "frequent": true,
+      "equipment_types": [
+        "OLT",
+        "ONT"
+      ]
+    },
+    {
+      "name": "ZTE",
+      "aliases": [
+        "zte"
+      ],
+      "frequent": true,
+      "equipment_types": [
+        "OLT",
+        "ONT"
+      ]
+    },
+    {
+      "name": "FiberHome",
+      "aliases": [
+        "fiberhome",
+        "fiber home"
+      ],
+      "frequent": true,
+      "equipment_types": [
+        "OLT",
+        "ONT"
+      ]
+    },
+    {
+      "name": "[COMPLETAR_MARCA_ADICIONAL]",
+      "aliases": [],
+      "frequent": false,
+      "equipment_types": [
+        "[COMPLETAR_TIPOS_DE_EQUIPO]"
+      ]
+    }
+  ],
+  "brands_policy": "Huawei, ZTE y FiberHome son las marcas que se atienden con más frecuencia. Otras marcas se evalúan caso por caso con diagnóstico, sin compromiso previo.",
+  "models": [
+    {
+      "brand": "Huawei",
+      "model": "MA5800-X7",
+      "type": "OLT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "Huawei",
+      "model": "MA5608T",
+      "type": "OLT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "Huawei",
+      "model": "MA5683T",
+      "type": "OLT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "ZTE",
+      "model": "C320",
+      "type": "OLT",
+      "aliases": [
+        "ZXA10 C320"
+      ],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "ZTE",
+      "model": "C300",
+      "type": "OLT",
+      "aliases": [
+        "ZXA10 C300"
+      ],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "FiberHome",
+      "model": "AN5516-01",
+      "type": "OLT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "Huawei",
+      "model": "HG8245H",
+      "type": "ONT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "Huawei",
+      "model": "EG8145V5",
+      "type": "ONT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "ZTE",
+      "model": "F660",
+      "type": "ONT",
+      "aliases": [
+        "ZXHN F660"
+      ],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "ZTE",
+      "model": "F670L",
+      "type": "ONT",
+      "aliases": [
+        "ZXHN F670L"
+      ],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "FiberHome",
+      "model": "AN5506-04-F",
+      "type": "ONT",
+      "aliases": [],
+      "status": "por_confirmar"
+    },
+    {
+      "brand": "[COMPLETAR_MARCA]",
+      "model": "[COMPLETAR_MODELO_STB]",
+      "type": "STB",
+      "aliases": [],
+      "status": "por_confirmar"
+    }
+  ],
+  "process": {
+    "summary": "Cada equipo pasa por diagnóstico antes de cotizar; la reparación se realiza solo con autorización del cliente.",
+    "steps": [
+      "Recepción e inventario: se registran los equipos del lote y sus números de serie.",
+      "Diagnóstico: inspección y pruebas para identificar la falla a nivel componente.",
+      "Cotización formal: se entrega por escrito el resultado del diagnóstico y el costo por equipo o por lote.",
+      "Reparación o reacondicionamiento: se realiza únicamente con la autorización del cliente.",
+      "Pruebas finales: cada equipo reparado se prueba antes de entregarse.",
+      "Entrega: en el laboratorio o por envío, según lo acordado."
+    ],
+    "unrepairable_policy": "Si un equipo no tiene reparación viable, se informa en el diagnóstico antes de cualquier cargo por reparación."
+  },
+  "pricing": {
+    "policy": "El precio se define después del diagnóstico de cada equipo o lote y se entrega en una cotización formal por escrito.",
+    "currency": "MXN",
+    "diagnosis_fee": "[COMPLETAR_COSTO_DIAGNOSTICO]",
+    "reference_prices": "[COMPLETAR_PRECIOS_DE_REFERENCIA_O_DEJAR_COMO_ESTA]",
+    "volume_discounts": "[COMPLETAR_DESCUENTOS_POR_VOLUMEN]"
+  },
+  "service_times": {
+    "unit": "días hábiles",
+    "diagnosis_days": "[COMPLETAR_DIAS_DIAGNOSTICO]",
+    "repair_days_olt": "[COMPLETAR_DIAS_REPARACION_OLT]",
+    "repair_days_ont_stb": "[COMPLETAR_DIAS_REPARACION_ONT_STB]",
+    "express_service": "[COMPLETAR_SERVICIO_URGENTE]",
+    "notes": "Los tiempos dependen del tamaño del lote y de la disponibilidad de componentes; se confirman por escrito en la cotización."
+  },
+  "warranty": {
+    "offered": true,
+    "months": "[COMPLETAR_MESES]",
+    "coverage": "[COMPLETAR_COBERTURA_GARANTIA]",
+    "exclusions": "[COMPLETAR_EXCLUSIONES_GARANTIA]"
+  },
+  "logistics": {
+    "local_reception": {
+      "available": true,
+      "description": "Recepción de equipos en el laboratorio, en la zona de Metro La Raza, colonia Vallejo, Ciudad de México."
+    },
+    "foreign_shipping": {
+      "available": true,
+      "description": "Se reciben equipos de otros estados de la República por paquetería.",
+      "carriers": "[COMPLETAR_PAQUETERIAS]",
+      "who_pays_shipping": "[COMPLETAR_QUIEN_PAGA_EL_ENVIO]",
+      "packing_tips": [
+        "Empacar cada equipo o tarjeta en bolsa antiestática o, en su defecto, envuelto individualmente.",
+        "Usar caja rígida con relleno para que las tarjetas no se golpeen entre sí.",
+        "Incluir una hoja con los datos del remitente, la cantidad de equipos y la falla reportada."
+      ]
+    },
+    "pickup_service": "[COMPLETAR_SI_HAY_RECOLECCION]"
+  },
+  "commercial": {
+    "invoicing": "[COMPLETAR_FACTURACION_CFDI]",
+    "payment_methods": "[COMPLETAR_FORMAS_DE_PAGO]",
+    "minimum_lot": "[COMPLETAR_LOTE_MINIMO_O_SIN_MINIMO]"
+  },
+  "privacy": {
+    "notice_url": "[COMPLETAR_URL_AVISO_DE_PRIVACIDAD]",
+    "data_controller": "[COMPLETAR_RAZON_SOCIAL_RESPONSABLE]",
+    "arco_contact": "[COMPLETAR_CORREO_DATOS_PERSONALES]",
+    "nota": "LFPDPPP 2025 (DOF 20-03-2025), art. 16 fr. II: el aviso simplificado del formulario y del bot debe decir quién es el responsable y su domicilio (location.address), qué datos se piden, para qué, cómo limitar su uso o ejercer derechos ARCO (arco_contact) y dónde está el aviso integral (notice_url). Llena estos campos antes de publicar."
+  },
+  "campaigns": [
+    {
+      "code": "OLT-01",
+      "name": "Video avatar: tarjetas OLT fuera de servicio",
+      "channel": "video_avatar",
+      "equipment_focus": "OLT"
+    },
+    {
+      "code": "ONT-02",
+      "name": "Video avatar: ONTs dañadas detenidas en bodega",
+      "channel": "video_avatar",
+      "equipment_focus": "ONT"
+    },
+    {
+      "code": "STB-03",
+      "name": "Video avatar: decodificadores (STB) en desuso",
+      "channel": "video_avatar",
+      "equipment_focus": "STB"
+    },
+    {
+      "code": "OLT-04",
+      "name": "Video avatar: fuentes y tarjetas de control de OLT",
+      "channel": "video_avatar",
+      "equipment_focus": "OLT"
+    },
+    {
+      "code": "ONT-05",
+      "name": "Video avatar: lotes de ONT de retiro y bajas",
+      "channel": "video_avatar",
+      "equipment_focus": "ONT"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "faq_equipos",
+      "question": "¿Qué equipos reparan?",
+      "keywords": [
+        "que equipos",
+        "que reparan",
+        "que servicios",
+        "que hacen",
+        "reparan olt",
+        "reparan ont",
+        "reparan stb",
+        "tarjetas",
+        "reacondicionan",
+        "servicios"
+      ],
+      "answer": "Reparamos a nivel componente y reacondicionamos equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores). Trabajamos con ISPs, cableras e integradores.",
+      "answer_if_missing": "Reparamos a nivel componente y reacondicionamos OLT, ONT y STB para ISPs, cableras e integradores."
+    },
+    {
+      "id": "faq_marcas",
+      "question": "¿Qué marcas y modelos atienden?",
+      "keywords": [
+        "marca",
+        "marcas",
+        "modelo",
+        "modelos",
+        "huawei",
+        "zte",
+        "fiberhome",
+        "nokia",
+        "compatible"
+      ],
+      "answer": "Las marcas que atendemos con más frecuencia son Huawei, ZTE y FiberHome. Cada modelo se confirma con diagnóstico; si tu modelo no está en nuestra lista de modelos confirmados, un técnico lo evalúa antes de cualquier compromiso.",
+      "answer_if_missing": "Las marcas que atendemos con más frecuencia son Huawei, ZTE y FiberHome; cada modelo se confirma con diagnóstico antes de cualquier compromiso."
+    },
+    {
+      "id": "faq_precio",
+      "question": "¿Cuánto cuesta la reparación?",
+      "keywords": [
+        "precio",
+        "precios",
+        "cuanto cuesta",
+        "cuanto cobran",
+        "costo",
+        "costos",
+        "tarifa",
+        "cotizacion",
+        "presupuesto",
+        "cuanto sale"
+      ],
+      "answer": "{pricing.policy} Como referencia: {pricing.reference_prices}",
+      "answer_if_missing": "El precio se define después del diagnóstico de cada equipo o lote y te lo entregamos en una cotización formal por escrito. Por este medio no manejo montos, pero puedo tomar los datos de tus equipos para que un asesor te cotice."
+    },
+    {
+      "id": "faq_tiempos",
+      "question": "¿Cuánto tardan el diagnóstico y la reparación?",
+      "keywords": [
+        "cuanto tardan",
+        "cuanto tarda",
+        "tiempo",
+        "tiempos",
+        "dias",
+        "cuando",
+        "entrega",
+        "plazo",
+        "urgente",
+        "rapido"
+      ],
+      "answer": "El diagnóstico toma {service_times.diagnosis_days} días hábiles; la reparación de OLT, {service_times.repair_days_olt} días hábiles, y la de ONT o STB, {service_times.repair_days_ont_stb} días hábiles. {service_times.notes}",
+      "answer_if_missing": "Los tiempos dependen del tamaño del lote y de la disponibilidad de componentes, por eso un asesor te los confirma por escrito en la cotización."
+    },
+    {
+      "id": "faq_garantia",
+      "question": "¿Qué garantía tienen las reparaciones?",
+      "keywords": [
+        "garantia",
+        "garantias",
+        "si falla",
+        "vuelve a fallar",
+        "cobertura"
+      ],
+      "answer": "Las reparaciones tienen garantía de {warranty.months} meses. Cobertura: {warranty.coverage}",
+      "answer_if_missing": "Sí, las reparaciones cuentan con garantía; la duración y la cobertura te las confirma un asesor por escrito junto con la cotización."
+    },
+    {
+      "id": "faq_ubicacion",
+      "question": "¿Dónde están y cómo entrego los equipos?",
+      "keywords": [
+        "donde estan",
+        "ubicacion",
+        "direccion",
+        "la raza",
+        "vallejo",
+        "entregar",
+        "llevar",
+        "recepcion",
+        "horario",
+        "visitar"
+      ],
+      "answer": "Estamos en {location.address}, en la {location.area}, {location.city}. Horario de recepción: {location.reception_hours}.",
+      "answer_if_missing": "Estamos en la zona de Metro La Raza, colonia Vallejo, en la Ciudad de México. La dirección exacta y el horario de recepción te los comparte un asesor al coordinar la entrega."
+    },
+    {
+      "id": "faq_envios",
+      "question": "¿Reciben equipos de otros estados?",
+      "keywords": [
+        "otro estado",
+        "otros estados",
+        "foraneo",
+        "foraneos",
+        "envio",
+        "envios",
+        "paqueteria",
+        "mandar",
+        "enviar",
+        "republica",
+        "interior"
+      ],
+      "answer": "Sí, recibimos equipos de toda la República por paquetería ({logistics.foreign_shipping.carriers}). El costo del envío: {logistics.foreign_shipping.who_pays_shipping}.",
+      "answer_if_missing": "Sí, recibimos equipos de otros estados por paquetería. Un asesor te indica cómo enviarlos; mientras tanto, empácalos individualmente en bolsa antiestática y en caja rígida con relleno."
+    },
+    {
+      "id": "faq_lotes",
+      "question": "¿Atienden lotes grandes? ¿Hay mínimo de piezas?",
+      "keywords": [
+        "lote",
+        "lotes",
+        "volumen",
+        "mayoreo",
+        "minimo",
+        "cantidad",
+        "muchos equipos",
+        "cientos"
+      ],
+      "answer": "Sí, atendemos lotes de equipos para operadores. Lote mínimo: {commercial.minimum_lot}.",
+      "answer_if_missing": "Sí, atendemos lotes de equipos para operadores. Las condiciones por volumen te las confirma un asesor en la cotización."
+    },
+    {
+      "id": "faq_factura",
+      "question": "¿Emiten factura?",
+      "keywords": [
+        "factura",
+        "facturan",
+        "cfdi",
+        "fiscal",
+        "rfc"
+      ],
+      "answer": "{commercial.invoicing}",
+      "answer_if_missing": "Los datos de facturación y formas de pago te los confirma un asesor junto con la cotización."
+    },
+    {
+      "id": "faq_proceso",
+      "question": "¿Cómo es el proceso de diagnóstico y reparación?",
+      "keywords": [
+        "proceso",
+        "como funciona",
+        "pasos",
+        "diagnostico",
+        "que pasa si no tiene reparacion",
+        "no tiene arreglo",
+        "autorizacion"
+      ],
+      "answer": "Primero recibimos e inventariamos los equipos; después hacemos el diagnóstico a nivel componente y te entregamos una cotización formal. Reparamos solo con tu autorización, probamos cada equipo y te lo entregamos. {process.unrepairable_policy}",
+      "answer_if_missing": "Primero recibimos e inventariamos los equipos; después hacemos el diagnóstico a nivel componente y te entregamos una cotización formal. Reparamos solo con tu autorización y probamos cada equipo antes de entregarlo."
+    }
+  ]
+}

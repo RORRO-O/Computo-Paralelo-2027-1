@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAM Electronics · Reparación y reacondicionamiento de OLT, ONT y STB para ISPs</title>
+  <meta name="description" content="Laboratorio en la Ciudad de México: reparación a nivel componente y reacondicionamiento de OLT, ONT y STB para ISPs, cableras e integradores.">
+  <!-- Tailwind por CDN (navegador). Para producción con mucho tráfico conviene compilar el CSS; ver README. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .field { width: 100%; border: 1px solid rgb(203 213 225); border-radius: .5rem; padding: .6rem .75rem; background: white; }
+    .field:focus { outline: 2px solid rgb(37 99 235); outline-offset: 1px; border-color: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
+      <a href="#" class="font-semibold tracking-tight text-slate-900"><span class="text-blue-700">RAM</span> Electronics</a>
+      <nav class="hidden md:flex gap-6 text-sm text-slate-600">
+        <a href="#servicios" class="hover:text-slate-900">Servicios</a>
+        <a href="#proceso" class="hover:text-slate-900">Proceso</a>
+        <a href="#logistica" class="hover:text-slate-900">Entrega y envíos</a>
+        <a href="#faq" class="hover:text-slate-900">Preguntas</a>
+      </nav>
+      <a data-wa href="#cotizar" class="text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2">WhatsApp</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="bg-slate-900 text-white">
+      <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 grid md:grid-cols-5 gap-10 items-center">
+        <div class="md:col-span-3">
+          <p class="text-blue-300 text-sm font-medium uppercase tracking-wider">Para ISPs, cableras e integradores</p>
+          <h1 class="mt-3 text-3xl md:text-5xl font-semibold leading-tight">Recupera el equipo de red que tienes detenido en bodega</h1>
+          <p class="mt-5 text-lg text-slate-300 max-w-2xl">Reparación a nivel componente de tarjetas electrónicas (PCB) y reacondicionamiento de <strong class="text-white">OLT, ONT y STB</strong>. Laboratorio en la Ciudad de México, con recepción local y envíos desde otros estados.</p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a data-wa href="#cotizar" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg px-5 py-3">Cotizar por WhatsApp</a>
+            <a href="#cotizar" class="inline-flex items-center gap-2 border border-slate-500 hover:border-white rounded-lg px-5 py-3">Enviar formulario</a>
+          </div>
+          <p id="campaign-badge" class="mt-4 text-sm text-slate-400 hidden"></p>
+        </div>
+        <div class="md:col-span-2">
+          <ul id="value-list" class="space-y-3 text-slate-200">
+            <li class="flex gap-3"><span class="text-emerald-400">●</span><span>Recuperar equipo dañado en lugar de darlo de baja</span></li>
+            <li class="flex gap-3"><span class="text-emerald-400">●</span><span>Se identifica y reemplaza la pieza dañada de la tarjeta</span></li>
+            <li class="flex gap-3"><span class="text-emerald-400">●</span><span>Atención a lotes de equipos para operadores</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Servicios -->
+    <section id="servicios" class="max-w-6xl mx-auto px-5 py-16">
+      <h2 class="text-2xl md:text-3xl font-semibold text-slate-900">Servicios</h2>
+      <p class="mt-2 text-slate-600">Cada equipo pasa por diagnóstico antes de cotizar; la reparación se hace solo con tu autorización.</p>
+      <div id="services-grid" class="mt-8 grid md:grid-cols-3 gap-6">
+        <article class="bg-white rounded-xl border border-slate-200 p-6"><h3 class="font-semibold text-lg">OLT</h3><p class="text-sm text-slate-600 mt-2">Chasis, tarjetas de control, tarjetas PON y fuentes de poder.</p></article>
+        <article class="bg-white rounded-xl border border-slate-200 p-6"><h3 class="font-semibold text-lg">ONT</h3><p class="text-sm text-slate-600 mt-2">Reparación a nivel componente y reacondicionamiento de lotes.</p></article>
+        <article class="bg-white rounded-xl border border-slate-200 p-6"><h3 class="font-semibold text-lg">STB</h3><p class="text-sm text-slate-600 mt-2">Reparación a nivel componente y reacondicionamiento de lotes.</p></article>
+      </div>
+      <div class="mt-8 bg-white rounded-xl border border-slate-200 p-6">
+        <h3 class="font-semibold">Marcas</h3>
+        <p id="brands-text" class="text-sm text-slate-600 mt-2">Huawei, ZTE y FiberHome son las marcas que atendemos con más frecuencia. Otras marcas se evalúan caso por caso con diagnóstico, sin compromiso previo.</p>
+      </div>
+    </section>
+
+    <!-- Proceso -->
+    <section id="proceso" class="bg-white border-y border-slate-200">
+      <div class="max-w-6xl mx-auto px-5 py-16">
+        <h2 class="text-2xl md:text-3xl font-semibold text-slate-900">Proceso</h2>
+        <ol id="process-list" class="mt-8 grid md:grid-cols-3 gap-6 list-none"></ol>
+      </div>
+    </section>
+
+    <!-- Logística -->
+    <section id="logistica" class="max-w-6xl mx-auto px-5 py-16 grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-6">
+        <h3 class="font-semibold text-lg">Recepción en la Ciudad de México</h3>
+        <p id="location-text" class="text-sm text-slate-600 mt-2">Zona de Metro La Raza, colonia Vallejo. La dirección exacta y el horario de recepción te los comparte un asesor al coordinar la entrega.</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-6">
+        <h3 class="font-semibold text-lg">Envíos foráneos</h3>
+        <p class="text-sm text-slate-600 mt-2">Recibimos equipos de otros estados de la República por paquetería. Empaca cada tarjeta o equipo individualmente, en bolsa antiestática y caja rígida con relleno.</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="bg-white border-y border-slate-200">
+      <div class="max-w-4xl mx-auto px-5 py-16">
+        <h2 class="text-2xl md:text-3xl font-semibold text-slate-900">Preguntas frecuentes</h2>
+        <div id="faq-list" class="mt-8 divide-y divide-slate-200"></div>
+      </div>
+    </section>
+
+    <!-- Formulario -->
+    <section id="cotizar" class="max-w-4xl mx-auto px-5 py-16">
+      <h2 class="text-2xl md:text-3xl font-semibold text-slate-900">Solicita tu cotización</h2>
+      <p class="mt-2 text-slate-600">Cuéntanos qué equipos tienes. Un asesor revisa tu solicitud y te contacta para continuar.</p>
+
+      <form id="lead-form" class="mt-8 bg-white rounded-xl border border-slate-200 p-6 grid md:grid-cols-2 gap-5" novalidate>
+        <label class="block"><span class="text-sm font-medium">Nombre *</span>
+          <input class="field mt-1" name="contact_name" required minlength="2" maxlength="120" autocomplete="name"></label>
+        <label class="block"><span class="text-sm font-medium">Empresa</span>
+          <input class="field mt-1" name="company" maxlength="160" autocomplete="organization"></label>
+        <label class="block"><span class="text-sm font-medium">Teléfono o WhatsApp *</span>
+          <input class="field mt-1" name="phone" required inputmode="tel" maxlength="25" autocomplete="tel" placeholder="10 dígitos"></label>
+        <label class="block"><span class="text-sm font-medium">Correo</span>
+          <input class="field mt-1" name="email" type="email" maxlength="254" autocomplete="email"></label>
+        <label class="block"><span class="text-sm font-medium">Tipo de equipo *</span>
+          <select class="field mt-1" name="equipment_type" required>
+            <option value="">Selecciona…</option><option value="OLT">OLT</option><option value="ONT">ONT</option><option value="STB">STB (decodificador)</option>
+          </select></label>
+        <label class="block"><span class="text-sm font-medium">Marca y modelo exacto *</span>
+          <input class="field mt-1" name="brand_model" required minlength="2" maxlength="200" placeholder="Ej. marca y modelo de la etiqueta"></label>
+        <label class="block"><span class="text-sm font-medium">Cantidad de unidades *</span>
+          <input class="field mt-1" name="quantity" type="number" min="1" max="1000000" required></label>
+        <label class="block"><span class="text-sm font-medium">Ciudad y estado *</span>
+          <input class="field mt-1" name="location" required minlength="3" maxlength="200"></label>
+        <label class="block md:col-span-2"><span class="text-sm font-medium">Falla principal o síntomas *</span>
+          <textarea class="field mt-1" name="symptoms" rows="3" required minlength="3" maxlength="1000"></textarea></label>
+        <!-- Trampa para bots: oculta para personas -->
+        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
+          <label>Sitio web <input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <input type="hidden" name="campaign_code">
+        <div class="md:col-span-2 text-xs text-slate-500 bg-slate-50 rounded-lg p-3" id="privacy-text">
+          <strong>Aviso de privacidad simplificado.</strong>
+          <span id="privacy-controller">RAM Electronics</span><span id="privacy-address"></span> es responsable de los datos
+          personales de este formulario: nombre, empresa, teléfono o WhatsApp, correo, ciudad y los datos de tus equipos.
+          Los usamos para atender tu solicitud, contactarte por teléfono, correo o WhatsApp y enviarte la cotización que
+          pediste. Solo si marcas la casilla opcional de abajo te enviaremos también información comercial.
+          <span id="privacy-arco">Para limitar el uso de tus datos, revocar tu consentimiento o ejercer tus derechos ARCO,
+          pídelo a tu asesor.</span>
+          <span id="privacy-link-wrap">Puedes solicitar el aviso de privacidad integral a tu asesor.</span>
+        </div>
+        <label class="md:col-span-2 flex items-start gap-3 text-sm">
+          <input type="checkbox" name="privacy_consent" class="mt-1" required>
+          <span>Leí el aviso de privacidad y acepto que <span data-company>RAM Electronics</span> use mis datos para
+            atender mi solicitud y contactarme por teléfono, correo o WhatsApp. *</span></label>
+        <label class="md:col-span-2 flex items-start gap-3 text-sm text-slate-600">
+          <input type="checkbox" name="marketing_opt_in" class="mt-1">
+          <span>Opcional: acepto recibir información comercial y novedades de <span data-company>RAM Electronics</span>.</span></label>
+        <div class="md:col-span-2 flex flex-wrap items-center gap-4">
+          <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-medium rounded-lg px-6 py-3 disabled:opacity-60">Enviar solicitud</button>
+          <a data-wa href="#" class="text-emerald-700 font-medium hover:underline">o escríbenos por WhatsApp</a>
+        </div>
+        <p id="form-result" class="md:col-span-2 text-sm" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 text-sm">
+    <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col md:flex-row gap-3 justify-between">
+      <p><span data-company>RAM Electronics</span> · Ciudad de México · Reparación a nivel componente y reacondicionamiento de OLT, ONT y STB.</p>
+      <p id="footer-privacy"></p>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  "use strict";
+  const CODE_RE = /^(OLT|ONT|STB)[-_ ]?(\d{2,3})$/i;
+  const params = new URLSearchParams(location.search);
+  let campaign = null;
+  for (const key of ["c", "codigo", "utm_campaign"]) {
+    const m = (params.get(key) || "").trim().match(CODE_RE);
+    if (m) { campaign = `${m[1].toUpperCase()}-${m[2]}`; break; }
+  }
+  const form = document.getElementById("lead-form");
+  if (campaign) {
+    form.elements.campaign_code.value = campaign;
+    const badge = document.getElementById("campaign-badge");
+    badge.textContent = `Código de seguimiento: ${campaign}`;
+    badge.classList.remove("hidden");
+  }
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  function setupWhatsApp(number, prefill) {
+    const digits = String(number || "").replace(/\D/g, "");
+    const text = prefill + (campaign ? ` Código: ${campaign}` : "");
+    document.querySelectorAll("[data-wa]").forEach(a => {
+      if (digits.length >= 10) {
+        a.href = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+        a.target = "_blank"; a.rel = "noopener";
+      } else {
+        a.href = "#cotizar"; a.title = "WhatsApp disponible próximamente; usa el formulario";
+      }
+    });
+  }
+
+  function render(info) {
+    if (info.company && info.company.name) document.querySelectorAll("[data-company]").forEach(n => n.textContent = info.company.name);
+    // Servicios
+    const grid = document.getElementById("services-grid");
+    const types = info.equipment_types || {};
+    if (Object.keys(types).length) {
+      grid.replaceChildren();
+      for (const [code, t] of Object.entries(types)) {
+        const card = el("article", "bg-white rounded-xl border border-slate-200 p-6");
+        card.append(el("p", "text-xs font-semibold text-blue-700 tracking-wider", code), el("h3", "font-semibold text-lg mt-1", t.name || code));
+        if (t.description) card.append(el("p", "text-sm text-slate-600 mt-2", t.description));
+        const ul = el("ul", "mt-4 space-y-2 text-sm");
+        for (const s of t.services || []) {
+          const li = el("li", "");
+          li.append(el("span", "font-medium text-slate-800", s.name + ": "), el("span", "text-slate-600", s.description));
+          ul.append(li);
+        }
+        card.append(ul); grid.append(card);
+      }
+    }
+    if (info.brands_policy) document.getElementById("brands-text").textContent = info.brands_policy;
+    // Proceso
+    const ol = document.getElementById("process-list");
+    (info.process || []).forEach((step, i) => {
+      const li = el("li", "bg-slate-50 rounded-xl border border-slate-200 p-5");
+      li.append(el("span", "text-blue-700 font-semibold", `${i + 1}. `), el("span", "text-sm text-slate-700", step));
+      ol.append(li);
+    });
+    // Ubicación
+    const loc = info.location || {};
+    if (loc.address) {
+      document.getElementById("location-text").textContent =
+        `${loc.address}, ${loc.area || ""}, ${loc.city || ""}.` + (loc.reception_hours ? ` Horario de recepción: ${loc.reception_hours}.` : "");
+    }
+    // FAQ
+    const faq = document.getElementById("faq-list");
+    (info.faqs || []).forEach(f => {
+      const d = el("details", "py-4 group");
+      d.append(el("summary", "cursor-pointer font-medium text-slate-900", f.question), el("p", "mt-2 text-slate-600", f.answer));
+      faq.append(d);
+    });
+    // Aviso de privacidad (LFPDPPP 2025, art. 16 fr. II): solo datos conocidos de la KB
+    const priv = info.privacy || {};
+    if (priv.data_controller) document.getElementById("privacy-controller").textContent = priv.data_controller;
+    if (priv.address) document.getElementById("privacy-address").textContent = `, con domicilio en ${priv.address},`;
+    if (priv.arco_contact) {
+      document.getElementById("privacy-arco").textContent =
+        `Para limitar el uso de tus datos, revocar tu consentimiento o ejercer tus derechos ARCO escribe a ${priv.arco_contact}.`;
+    }
+    if (info.privacy_notice_url) {
+      const a = el("a", "underline", "Consulta el aviso de privacidad integral.");
+      a.href = info.privacy_notice_url; a.target = "_blank"; a.rel = "noopener";
+      document.getElementById("privacy-link-wrap").replaceChildren(a);
+      const fa = a.cloneNode(true); fa.textContent = "Aviso de privacidad";
+      document.getElementById("footer-privacy").replaceChildren(fa);
+    }
+    setupWhatsApp((info.contact || {}).whatsapp_number, info.whatsapp_prefill || "Hola, quiero cotizar.");
+  }
+
+  fetch("/api/public-info").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(render)
+    .catch(() => setupWhatsApp(null, ""));
+
+  // Envío del formulario
+  const result = document.getElementById("form-result");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    result.className = "md:col-span-2 text-sm";
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    const data = Object.fromEntries(new FormData(form).entries());
+    data.quantity = parseInt(data.quantity, 10);
+    data.privacy_consent = form.elements.privacy_consent.checked;
+    data.marketing_opt_in = form.elements.marketing_opt_in.checked;
+    for (const k of ["company", "email", "campaign_code", "website"]) if (!data[k]) data[k] = null;
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true; result.textContent = "Enviando…";
+    try {
+      const r = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const body = await r.json().catch(() => ({}));
+      if (r.ok) {
+        result.textContent = body.message || "Gracias, recibimos tu solicitud.";
+        result.classList.add("text-emerald-700", "font-medium");
+        form.reset();
+        if (campaign) form.elements.campaign_code.value = campaign;
+      } else {
+        const detail = Array.isArray(body.detail) ? body.detail.map(d => (d.msg || "").replace(/^Value error, /, "")).join(" · ") : (body.detail || "Revisa los datos e intenta de nuevo.");
+        result.textContent = detail;
+        result.classList.add("text-red-700");
+      }
+    } catch (e) {
+      result.textContent = "No se pudo enviar. Revisa tu conexión e intenta de nuevo.";
+      result.classList.add("text-red-700");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Secretos y entorno local
+.env
+.venv/
+
+# Datos generados en ejecución (contienen datos personales de prospectos: nunca se versionan)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/notificaciones/
+output/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
