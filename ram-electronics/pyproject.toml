@@ -1,0 +1,15 @@
+[project]
+name = "ram-electronics-automation"
+version = "0.1.0"
+description = "Prospección y atención automatizada de RAM Electronics: agente de WhatsApp, guiones para HeyGen y landing B2B"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not live'"
+markers = [
+    "live: llama a la API real de Anthropic (requiere ANTHROPIC_API_KEY); se corre con: pytest -m live",
+]
+filterwarnings = [
+    "error::DeprecationWarning:app.*",
+]

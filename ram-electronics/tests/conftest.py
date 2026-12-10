@@ -1,0 +1,117 @@
+"""Fixtures compartidas: KB real y KB "llenada", base y notificaciones en tmp_path, LLM falso y HTTP simulado.
+
+Ninguna prueba llama a una API real (Anthropic, Meta o HeyGen): los transportes HTTP son httpx.MockTransport y el
+modelo es FakeLLM. Las pruebas con API real están en test_live.py y solo corren con `pytest -m live`.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+import httpx
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.config import Settings  # noqa: E402
+from app.knowledge import KnowledgeBase  # noqa: E402
+from app.llm import AgentTurn, FakeLLM, LeadData  # noqa: E402
+from app.main import Container, build_container  # noqa: E402
+
+KB_PATH = ROOT / "data" / "knowledge_base.json"
+
+
+@pytest.fixture(scope="session")
+def kb_raw() -> dict[str, Any]:
+    return json.loads(KB_PATH.read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def kb(kb_raw: dict[str, Any]) -> KnowledgeBase:
+    """La KB tal como se entrega: con marcadores [COMPLETAR_...] y ningún modelo confirmado."""
+    return KnowledgeBase(copy.deepcopy(kb_raw), KB_PATH)
+
+
+def filled_kb_data(kb_raw: dict[str, Any]) -> dict[str, Any]:
+    """Una KB como la tendría el negocio después de llenarla: garantía de 3 meses, diagnóstico de 2 a 3 días y dos
+    modelos confirmados (Huawei HG8245H y ZTE F660). El resto sigue pendiente."""
+    data = copy.deepcopy(kb_raw)
+    data["warranty"]["months"] = "3"
+    data["warranty"]["coverage"] = "la falla reparada y los componentes reemplazados"
+    data["service_times"]["diagnosis_days"] = "2 a 3"
+    for m in data["models"]:
+        if m.get("model") in {"HG8245H", "F660"}:
+            m["status"] = "confirmado"
+    return data
+
+
+@pytest.fixture
+def filled_kb_path(kb_raw: dict[str, Any], tmp_path: Path) -> Path:
+    p = tmp_path / "kb_llena.json"
+    p.write_text(json.dumps(filled_kb_data(kb_raw), ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+@pytest.fixture
+def filled_kb(filled_kb_path: Path) -> KnowledgeBase:
+    return KnowledgeBase.load(filled_kb_path)
+
+
+def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
+    base: dict[str, Any] = dict(
+        app_env="test", anthropic_api_key="", whatsapp_token="", whatsapp_verify_token="", whatsapp_app_secret="",
+        phone_number_id="", heygen_api_key="", heygen_avatar_id="", heygen_voice_id="", notify_webhook_url="",
+        sales_whatsapp_to="", kb_path=KB_PATH, db_path=tmp_path / "leads.db",
+        notifications_dir=tmp_path / "notificaciones", scripts_output_dir=tmp_path / "guiones",
+    )
+    base.update(overrides)
+    return Settings(**base)
+
+
+class Recorder:
+    """Transporte HTTP simulado que guarda cada petición y responde con `handler` (por defecto 200 de Graph API)."""
+
+    def __init__(self, handler: Callable[[httpx.Request], httpx.Response] | None = None):
+        self.requests: list[httpx.Request] = []
+        self.handler = handler or (lambda req: httpx.Response(
+            200, json={"messaging_product": "whatsapp", "messages": [{"id": "wamid.salida"}]}))
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return self.handler(request)
+
+    def client(self) -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(self))
+
+    def json_bodies(self) -> list[dict[str, Any]]:
+        return [json.loads(r.content or b"{}") for r in self.requests]
+
+    def sent_texts(self) -> list[str]:
+        return [b["text"]["body"] for b in self.json_bodies() if b.get("type") == "text"]
+
+
+@pytest.fixture
+def make_container(tmp_path: Path) -> Callable[..., Container]:
+    def _make(llm: Any = None, kb_path: Path | None = None, whatsapp: Recorder | None = None,
+              notify: Recorder | None = None, **overrides: Any) -> Container:
+        settings = make_settings(tmp_path, kb_path=kb_path or KB_PATH, **overrides)
+        return build_container(settings, llm=llm,
+                               whatsapp_http=(whatsapp or Recorder()).client(),
+                               notify_http=(notify or Recorder()).client())
+    return _make
+
+
+def agent_turn(reply: str, intent: str = "otro", wants_quote: bool = False, wants_human: bool = False,
+               facts: list[str] | None = None, **extracted: Any) -> AgentTurn:
+    lead = {k: extracted.get(k) for k in ("equipment_type", "brand_model", "quantity", "symptoms", "location")}
+    return AgentTurn(reply=reply, intent=intent, wants_quote=wants_quote, wants_human=wants_human,
+                     extracted=LeadData(**lead), kb_facts_used=facts or [])
+
+
+def fixed_llm(turn: AgentTurn | Exception) -> FakeLLM:
+    return FakeLLM(lambda system, user, schema: turn)
