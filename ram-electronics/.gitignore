@@ -1,0 +1,23 @@
+# Secretos y entorno local (.env, .env.local, .env.production...; la plantilla .env.example sí se versiona)
+.env
+.env.*
+!.env.example
+.venv/
+
+# Datos generados en ejecución (contienen datos personales de prospectos: nunca se versionan), en cualquier carpeta:
+# bases SQLite (también las de --db en otra ruta) y carpetas de avisos (notificaciones/, notificaciones_cli/...).
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+**/notificaciones*/
+output/
+# Exportaciones de leads (ver_leads.py --csv): nombres, teléfonos, correos y consentimientos
+*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
