@@ -1,6 +1,7 @@
 # RAM Electronics · prospección y atención automatizada (FastAPI)
 # make            crea .venv e instala dependencias (solo la primera vez o si cambian los requirements)
-# make test       pruebas unitarias (sin llamadas a APIs reales), repartidas entre los núcleos con pytest-xdist
+# make test       pruebas unitarias (sin llamadas a APIs reales): primero, repartidas entre los núcleos con
+#                 pytest-xdist, las que no miden tiempo; después, solas y en serie, las de rendimiento
 # make run        servidor en http://127.0.0.1:8000 (landing, /health y webhook de WhatsApp)
 # make demo       conversación de ejemplo en consola sin API de Anthropic
 # make chat       conversación interactiva en consola (usa Claude si hay ANTHROPIC_API_KEY)
@@ -34,8 +35,11 @@ $(STAMP): requirements.txt requirements-dev.txt
 run: $(STAMP)
 	$(BIN)/python -m uvicorn app.main:create_app --factory --host $(HOST) --port $(PORT)
 
+# Las pruebas de rendimiento (marca `rendimiento`, ver tests/conftest.py) tienen topes de tiempo de pared: corren
+# después y en serie, sin otros procesos compitiendo por los núcleos (medir en paralelo nunca).
 test: $(STAMP)
-	$(BIN)/python -m pytest -n auto
+	$(BIN)/python -m pytest -n auto -m "not live and not rendimiento"
+	$(BIN)/python -m pytest -m "rendimiento and not live"
 
 demo: $(STAMP)
 	$(BIN)/python scripts/test_chat_cli.py --offline --demo

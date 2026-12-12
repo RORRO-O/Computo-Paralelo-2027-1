@@ -5,7 +5,11 @@ Cada bloque cita el hallazgo de origen. Se prueba con las tres KB de tests/test_
 from __future__ import annotations
 
 import copy
+import importlib
 import json
+import re
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -16,7 +20,14 @@ from app import messages as msg
 from app.agents import whatsapp_qualifier
 from app.knowledge import KnowledgeBase
 from app.leads import deterministic_extract, is_question
-from tests.conftest import HOY_DE_PRUEBA, KB_PATH, agent_turn, fixed_llm
+from tests.conftest import (
+    HOY_DE_PRUEBA,
+    KB_PATH,
+    ROOT,
+    _lee_reloj,
+    agent_turn,
+    fixed_llm,
+)
 from tests.test_guardrail_ronda4_kb import RAW, TOTAL, _with
 from tests.test_ronda6_gx import ALL, GUARDS, _blocks, _cases, _passes
 
@@ -270,3 +281,57 @@ def test_pregunta_doble_de_precio_y_pago_contesta_las_dos(kb: str, pregunta: str
 def test_pregunta_solo_de_pago_no_agrega_el_precio(pregunta: str, reglas: set[str]) -> None:
     texto = msg.safe_reply(reglas, GUARDS["total"].kb, [], question=pregunta)
     assert "formas de pago" in texto and "precio" not in texto, texto
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# CI de la ronda 8: con 26 mil pruebas, `make test` en serie rebasaba los 300 s por carpeta de verificar.sh y en
+# paralelo (pytest-xdist) las pruebas con topes de tiempo de pared competían por los núcleos (0.58 s contra 0.5 s).
+# tests/conftest.py marca `rendimiento` toda prueba que lee el reloj, directamente o por medio de una función de
+# tests/, y `make test` corre esas después y en serie.
+# ---------------------------------------------------------------------------------------------------------------
+def _funcion(ruta: str) -> Any:
+    modulo, nombre = ruta.split("::")
+    return getattr(importlib.import_module(f"tests.{modulo}"), nombre)
+
+
+@pytest.mark.parametrize("ruta", [
+    "test_ronda8_gb3::test_rendimiento_mensajes_de_4096_caracteres",  # time.perf_counter() en la prueba
+    "test_webhook_endurecido::test_una_rafaga_no_congela_health_ni_la_landing",  # time.monotonic() en la prueba
+    "test_rendimiento_ronda5::test_cifras_repetidas_en_la_pregunta",  # por medio de _segundos importada
+    "test_ronda8_gb1::test_rendimiento_zonas_y_sedes_con_4096_caracteres",
+    "test_ronda7_i::test_regex_de_la_ronda_7_sin_retroceso",
+])
+def test_las_pruebas_que_leen_el_reloj_son_de_rendimiento(ruta: str) -> None:
+    assert _lee_reloj(_funcion(ruta)), ruta
+
+
+@pytest.mark.parametrize("ruta", [
+    "test_llm::test_plazo_vence_a_mitad_del_stream_y_se_cierra",  # reloj falso: reloj.monotonic()
+    "test_guiones_ronda2::test_el_plazo_total_llega_al_cliente_y_es_el_mismo_en_las_correcciones",
+    "test_ronda8_integracion::test_pregunta_solo_de_pago_no_agrega_el_precio",
+])
+def test_las_que_no_leen_el_reloj_corren_en_paralelo(ruta: str) -> None:
+    assert not _lee_reloj(_funcion(ruta)), ruta
+
+
+def test_la_marca_se_pone_antes_de_filtrar_con_menos_m() -> None:
+    """`-m "not live and not rendimiento"` deja fuera las pruebas de rendimiento y `-m rendimiento` solo toma esas: la
+    marca se pone en la colección antes de que pytest filtre."""
+    def ids(marca: str) -> set[str]:
+        r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+                            "-o", "addopts=", "-m", marca, "tests/test_ronda8_gb1.py"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return {re.sub(r"\[.*", "", ln) for ln in r.stdout.splitlines() if "::" in ln}
+    rapida = "tests/test_ronda8_gb1.py::test_rendimiento_zonas_y_sedes_con_4096_caracteres"
+    paralelo, serie = ids("not live and not rendimiento"), ids("rendimiento and not live")
+    assert serie == {rapida}, serie
+    assert rapida not in paralelo and len(paralelo) >= 10  # funciones de prueba, sin contar sus parámetros
+
+
+def test_make_test_corre_primero_en_paralelo_y_despues_en_serie() -> None:
+    receta = (ROOT / "Makefile").read_text(encoding="utf-8").split("\ntest: $(STAMP)\n", 1)[1].split("\n\n", 1)[0]
+    lineas = [ln.strip() for ln in receta.splitlines()]
+    assert lineas == ['$(BIN)/python -m pytest -n auto -m "not live and not rendimiento"',
+                      '$(BIN)/python -m pytest -m "rendimiento and not live"'], lineas
+    assert "pytest-xdist" in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")

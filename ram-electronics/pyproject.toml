@@ -9,6 +9,7 @@ testpaths = ["tests"]
 addopts = "-q -m 'not live'"
 markers = [
     "live: llama a la API real de Anthropic (requiere ANTHROPIC_API_KEY); se corre con: pytest -m live",
+    "rendimiento: lee el reloj (tope de tiempo); la pone tests/conftest.py y `make test` la corre aparte y en serie",
 ]
 filterwarnings = [
     "error::DeprecationWarning:app.*",

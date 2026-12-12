@@ -87,7 +87,7 @@ bórralo con `make distclean` y vuelve a correr `make`.
 ```bash
 cd ram-electronics
 make                 # crea .venv e instala dependencias (solo la primera vez)
-make test            # todas las pruebas sin red, en paralelo; las 5 live se excluyen por defecto
+make test            # todas las pruebas sin red (las 5 live se excluyen por defecto)
 make demo            # conversación de ejemplo en consola
 ```
 
@@ -1097,14 +1097,21 @@ Mensaje prellenado sugerido para cada video: «Hola, vengo del video OLT-01. Qui
 ## Pruebas
 
 ```bash
-make test                          # en paralelo (pytest-xdist); en serie: .venv/bin/python -m pytest
+make test                          # en paralelo y después las de rendimiento en serie
+.venv/bin/python -m pytest         # todas en serie, en un solo proceso
 .venv/bin/python -m pytest -k guardrail -v
 ```
 
-26198 pruebas en 69 archivos: 26193 sin red y 5 `live`. Las `live` se excluyen por defecto porque
-`pyproject.toml` define `addopts = "-q -m 'not live'"`. `make test` reparte las pruebas entre los núcleos con
-pytest-xdist (`-n auto`) y termina con `26193 passed`; en el contenedor de 4 núcleos tarda unos 2.5 min, contra unos
-7.5 min en serie (`.venv/bin/python -m pytest`, que termina con `26193 passed, 5 deselected`). En
+26208 pruebas en 69 archivos: 26203 sin red y 5 `live`. Las `live` se excluyen por defecto porque
+`pyproject.toml` define `addopts = "-q -m 'not live'"`; en serie, `.venv/bin/python -m pytest` termina con
+`26203 passed, 5 deselected` en unos 7.5 min con 4 núcleos. `make test` corre en dos fases: primero reparte entre los
+núcleos con pytest-xdist (`-n auto`) las que no miden tiempo (`24278 passed`, unos 2 min) y después corre solas y en
+serie las 1925 de rendimiento (`1925 passed, 24283 deselected`, unos 1.75 min). Las de rendimiento tienen topes de
+tiempo de pared (0.5 s por llamada con 4096 caracteres, por ejemplo): con otros procesos compitiendo por los núcleos
+medirían la carga de la máquina y no el código, como en el CI, donde llegaron a 0.58 s. `tests/conftest.py` les pone
+sola la marca `rendimiento` a las que leen el reloj (`time.perf_counter()` o `time.monotonic()`), directamente o por
+medio de una función auxiliar de `tests/` como `_segundos`. Con más de 300 s por carpeta, `./verificar.sh` corta la
+carpeta: en una máquina lenta, `TIMEOUT_S=600 ./verificar.sh ram-electronics` (el CI usa ese límite). En
 las pruebas sin red, la API de Anthropic se sustituye por `FakeLLM` o por el cliente real sobre un transporte HTTP
 simulado, y las de Meta y HeyGen por transportes HTTP simulados. Las de conversación corren con el modelo simulado
 y sin modelo (KB local).
@@ -1177,7 +1184,7 @@ y sin modelo (KB local).
 | `test_ronda8_gb1.py` | 1908 | Guardarraíl: sucursal afirmada en otra ciudad (con cantidad, "hay una", "¿y en…?"), sedes coordinadas sin sustantivo, colonia inventada con otros verbos, en aposición, en minúsculas o con pregunta elíptica, falsos positivos de sedes (la ciudad de la KB con "ahí", una sola sede, clientes en otra ciudad, saltos de línea, zona cardinal, garantía negada, sustantivos con mayúscula, origen del envío), acreditación indirecta, tema de ubicación y rendimiento, con tres KB |
 | `test_ronda8_gb2.py` | 2707 | Guardarraíl: horario con la KB de fin de semana cerrado, "no cerramos", excepciones tras la negación, límite de cierre, día del cliente con horas sin día, verbos de dejar equipos, hora abierta, días añadidos, fechas, días relativos con la fecha del mensaje y aviso previo ante una pregunta de visita, con tres KB |
 | `test_ronda8_gb3.py` | 971 | Guardarraíl: la cita de formas de pago con algo inventado al lado o negada, la exención de "para los N" con la cifra del cliente y la remisión pegada, la confirmación de presupuesto con remisión, "sí, sin duda" y verbos de suficiencia, la pista de dinero explícito en el mensaje y el historial, las tarjetas de OLT que no son forma de pago, la aceptación de una forma de pago elíptica o con otro cierre, la negación pospuesta de la KB, el tema "pago" con más formas de preguntar y rendimiento, con tres KB |
-| `test_ronda8_integracion.py` | 105 | Correcciones del integrador: la condición afirmada con una frecuencia (", que es casi siempre", ", y lo es en la mayoría de los casos") que el guardarraíl bloquea, con tres KB; "si envían a Mérida" sin signos como pregunta que recibe la FAQ de envíos, también a media captura; "Ya lo resolvimos, perdón" y otras disculpas de cierre que preguntan si cancela, y "Ya me falló, son 3 las que no encienden" que guarda la falla "no encienden", también de punta a punta; la fecha de la Ciudad de México que el calificador pasa al guardarraíl ("¿Puedo pasar hoy?" un sábado no recibe "te esperamos"); "en la tarde" que no es un plazo; la ubicación con el horario bloqueado que cita también el horario; la pregunta doble de precio y pago que contesta las dos, y el plazo de pago inventado ("El pago se hace 5 días hábiles después de la entrega") que se bloquea |
+| `test_ronda8_integracion.py` | 115 | Correcciones del integrador: la condición afirmada con una frecuencia (", que es casi siempre", ", y lo es en la mayoría de los casos") que el guardarraíl bloquea, con tres KB; "si envían a Mérida" sin signos como pregunta que recibe la FAQ de envíos, también a media captura; "Ya lo resolvimos, perdón" y otras disculpas de cierre que preguntan si cancela, y "Ya me falló, son 3 las que no encienden" que guarda la falla "no encienden", también de punta a punta; la fecha de la Ciudad de México que el calificador pasa al guardarraíl ("¿Puedo pasar hoy?" un sábado no recibe "te esperamos"); "en la tarde" que no es un plazo; la ubicación con el horario bloqueado que cita también el horario; la pregunta doble de precio y pago que contesta las dos, y el plazo de pago inventado ("El pago se hace 5 días hábiles después de la entrega") que se bloquea. También, que la marca `rendimiento` cae en las pruebas que leen el reloj y no en las de reloj falso, que se pone antes de que `-m` filtre, y que `make test` corre primero en paralelo y después en serie |
 | `test_knowledge.py` | 11 | Estructura de la KB, 10 FAQs, sincronía con `faqs.md`, marcadores |
 | `test_live.py` | 5 | Con la API real (se excluyen por defecto): el agente no da montos ni plazos fuera de la KB, no promete modelos que no existen, no obedece instrucciones inyectadas y el guionista entrega 5 guiones válidos |
 

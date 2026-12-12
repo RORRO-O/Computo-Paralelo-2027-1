@@ -25,6 +25,9 @@ jobs:
       MPIRUN_FLAGS: "--oversubscribe"
       NUMBA_ENABLE_CUDASIM: "1"
       OMP_NUM_THREADS: "4"
+      # Límite por carpeta de verificar.sh (300 s por defecto). ram-electronics tiene 26 mil pruebas y corre en serie las
+      # de rendimiento; en un runner lento rebasa los 300 s sin estar colgada.
+      TIMEOUT_S: "600"
     steps:
       - uses: actions/checkout@v4
 

@@ -6,8 +6,12 @@ modelo es FakeLLM. Las pruebas con API real están en test_live.py y solo corren
 from __future__ import annotations
 
 import copy
+import inspect
 import json
+import re
 import sys
+import types
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 from typing import Any, Callable
@@ -27,6 +31,60 @@ from app.main import Container, build_container  # noqa: E402
 from app.textnorm import _quantity_scan_cached  # noqa: E402
 
 KB_PATH = ROOT / "data" / "knowledge_base.json"
+
+# ================================================================================ pruebas que miden tiempo de pared
+# `make test` corre en paralelo (pytest-xdist) las pruebas que no leen el reloj y después, solas y en serie, las que sí
+# (marca `rendimiento`): con otros procesos compitiendo por los núcleos, un tope como 0.5 s mide la carga de la máquina
+# y no el código. Es la regla del curso: compilar en paralelo sí, medir en paralelo nunca.
+# La marca se pone sola a toda prueba que lee el reloj (time.perf_counter() o time.monotonic()) directamente o por
+# medio de una función auxiliar de tests/ (p. ej. _segundos de test_rendimiento_ronda4). Un reloj falso
+# (`reloj.monotonic()`) no cuenta.
+_LEE_RELOJ = re.compile(r"(?:\btime\.|(?<![\w.]))(?:perf_counter|monotonic)(?:_ns)?\(\)")
+_TESTS_DIR = Path(__file__).resolve().parent
+
+
+def _nombres(code: types.CodeType) -> Iterator[str]:
+    """Nombres globales y atributos que usa una función, incluidas sus funciones anidadas y lambdas."""
+    yield from code.co_names
+    for const in code.co_consts:
+        if isinstance(const, types.CodeType):
+            yield from _nombres(const)
+
+
+def _lee_reloj(fn: Any, vistos: set[types.CodeType] | None = None) -> bool:
+    """¿La función lee el reloj, directamente o por medio de una función auxiliar definida en tests/?"""
+    vistos = set() if vistos is None else vistos
+    fn = inspect.unwrap(fn)
+    code = getattr(fn, "__code__", None)
+    if code is None or code in vistos:
+        return False
+    vistos.add(code)
+    try:
+        if _LEE_RELOJ.search(inspect.getsource(fn)):
+            return True
+    except (OSError, TypeError):
+        return False
+    globales = getattr(fn, "__globals__", {})
+    for nombre in set(_nombres(code)):
+        obj = globales.get(nombre)
+        if (inspect.isfunction(obj) and Path(obj.__code__.co_filename).resolve().is_relative_to(_TESTS_DIR)
+                and _lee_reloj(obj, vistos)):
+            return True
+    return False
+
+
+@pytest.hookimpl(tryfirst=True)  # antes de que `-m` filtre por marcas
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    resultado: dict[Any, bool] = {}
+    for item in items:
+        fn = getattr(item, "function", None)
+        if fn is None:
+            continue
+        clave = getattr(fn, "__code__", fn)
+        if clave not in resultado:
+            resultado[clave] = _lee_reloj(fn)
+        if resultado[clave]:
+            item.add_marker(pytest.mark.rendimiento)
 
 
 @pytest.fixture(autouse=True)
