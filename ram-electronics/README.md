@@ -87,7 +87,7 @@ bórralo con `make distclean` y vuelve a correr `make`.
 ```bash
 cd ram-electronics
 make                 # crea .venv e instala dependencias (solo la primera vez)
-make test            # todas las pruebas sin red; las 5 live se excluyen por defecto
+make test            # todas las pruebas sin red, en paralelo; las 5 live se excluyen por defecto
 make demo            # conversación de ejemplo en consola
 ```
 
@@ -1097,12 +1097,14 @@ Mensaje prellenado sugerido para cada video: «Hola, vengo del video OLT-01. Qui
 ## Pruebas
 
 ```bash
-make test                          # o: .venv/bin/python -m pytest
+make test                          # en paralelo (pytest-xdist); en serie: .venv/bin/python -m pytest
 .venv/bin/python -m pytest -k guardrail -v
 ```
 
 26198 pruebas en 69 archivos: 26193 sin red y 5 `live`. Las `live` se excluyen por defecto porque
-`pyproject.toml` define `addopts = "-q -m 'not live'"`: `make test` termina con `26193 passed, 5 deselected`. En
+`pyproject.toml` define `addopts = "-q -m 'not live'"`. `make test` reparte las pruebas entre los núcleos con
+pytest-xdist (`-n auto`) y termina con `26193 passed`; en el contenedor de 4 núcleos tarda unos 2.5 min, contra unos
+7.5 min en serie (`.venv/bin/python -m pytest`, que termina con `26193 passed, 5 deselected`). En
 las pruebas sin red, la API de Anthropic se sustituye por `FakeLLM` o por el cliente real sobre un transporte HTTP
 simulado, y las de Meta y HeyGen por transportes HTTP simulados. Las de conversación corren con el modelo simulado
 y sin modelo (KB local).
