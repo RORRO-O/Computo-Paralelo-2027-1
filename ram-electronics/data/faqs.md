@@ -8,9 +8,9 @@ dato siga como `[COMPLETAR_...]`, el agente usa la **alterna**, que no promete n
 
 ## 1. ¿Qué equipos reparan?
 
-- **Respuesta completa (plantilla):** Reparamos a nivel componente y reacondicionamos equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores). Trabajamos con ISPs, cableras e integradores.
-- **Respuesta alterna (si falta algún dato):** Reparamos a nivel componente y reacondicionamos OLT, ONT y STB para ISPs, cableras e integradores.
-- **Respuesta que da hoy el agente:** Reparamos a nivel componente y reacondicionamos equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores). Trabajamos con ISPs, cableras e integradores.
+- **Respuesta completa (plantilla):** Reparamos a nivel componente equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores), y reacondicionamos ONT y STB. Trabajamos con ISPs, cableras e integradores.
+- **Respuesta alterna (si falta algún dato):** Reparamos a nivel componente OLT, ONT y STB, y reacondicionamos ONT y STB, para ISPs, cableras e integradores.
+- **Respuesta que da hoy el agente:** Reparamos a nivel componente equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores), y reacondicionamos ONT y STB. Trabajamos con ISPs, cableras e integradores.
 - *Palabras clave:* que equipos, que reparan, que servicios, que hacen, reparan olt, reparan ont, reparan stb, tarjetas, reacondicionan, servicios
 
 ## 2. ¿Qué marcas y modelos atienden?

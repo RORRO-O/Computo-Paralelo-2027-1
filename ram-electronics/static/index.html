@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RAM Electronics · Reparación y reacondicionamiento de OLT, ONT y STB para ISPs</title>
-  <meta name="description" content="Laboratorio en la Ciudad de México: reparación a nivel componente y reacondicionamiento de OLT, ONT y STB para ISPs, cableras e integradores.">
+  <title>RAM Electronics · Reparación de OLT, ONT y STB y reacondicionamiento de ONT y STB para ISPs</title>
+  <meta name="description" content="Laboratorio en la Ciudad de México: reparación a nivel componente de OLT, ONT y STB y reacondicionamiento de ONT y STB para ISPs, cableras e integradores.">
   <!-- Tailwind por CDN (navegador). Para producción con mucho tráfico conviene compilar el CSS; ver README. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style>
@@ -35,7 +35,7 @@
         <div class="md:col-span-3">
           <p class="text-blue-300 text-sm font-medium uppercase tracking-wider">Para ISPs, cableras e integradores</p>
           <h1 class="mt-3 text-3xl md:text-5xl font-semibold leading-tight">Recupera el equipo de red que tienes detenido en bodega</h1>
-          <p class="mt-5 text-lg text-slate-300 max-w-2xl">Reparación a nivel componente de tarjetas electrónicas (PCB) y reacondicionamiento de <strong class="text-white">OLT, ONT y STB</strong>. Laboratorio en la Ciudad de México, con recepción local y envíos desde otros estados.</p>
+          <p class="mt-5 text-lg text-slate-300 max-w-2xl">Reparación a nivel componente de tarjetas electrónicas (PCB) de <strong class="text-white">OLT, ONT y STB</strong>, y reacondicionamiento de ONT y STB. Laboratorio en la Ciudad de México, con recepción local y envíos desde otros estados.</p>
           <div class="mt-8 flex flex-wrap gap-3">
             <a data-wa href="#cotizar" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg px-5 py-3">Cotizar por WhatsApp</a>
             <a href="#cotizar" class="inline-flex items-center gap-2 border border-slate-500 hover:border-white rounded-lg px-5 py-3">Enviar formulario</a>
@@ -106,7 +106,7 @@
         <label class="block"><span class="text-sm font-medium">Empresa</span>
           <input class="field mt-1" name="company" maxlength="160" autocomplete="organization"></label>
         <label class="block"><span class="text-sm font-medium">Teléfono o WhatsApp *</span>
-          <input class="field mt-1" name="phone" required inputmode="tel" maxlength="25" autocomplete="tel" placeholder="10 dígitos"></label>
+          <input class="field mt-1" name="phone" required inputmode="tel" maxlength="25" autocomplete="tel" placeholder="10 dígitos, o + y código de país"></label>
         <label class="block"><span class="text-sm font-medium">Correo</span>
           <input class="field mt-1" name="email" type="email" maxlength="254" autocomplete="email"></label>
         <label class="block"><span class="text-sm font-medium">Tipo de equipo *</span>
@@ -116,7 +116,8 @@
         <label class="block"><span class="text-sm font-medium">Marca y modelo exacto *</span>
           <input class="field mt-1" name="brand_model" required minlength="2" maxlength="200" placeholder="Ej. marca y modelo de la etiqueta"></label>
         <label class="block"><span class="text-sm font-medium">Cantidad de unidades *</span>
-          <input class="field mt-1" name="quantity" type="number" min="1" max="1000000" required></label>
+          <input class="field mt-1" name="quantity" type="number" min="1" max="1000000" step="1" inputmode="numeric"
+                 required></label>
         <label class="block"><span class="text-sm font-medium">Ciudad y estado *</span>
           <input class="field mt-1" name="location" required minlength="3" maxlength="200"></label>
         <label class="block md:col-span-2"><span class="text-sm font-medium">Falla principal o síntomas *</span>
@@ -154,7 +155,7 @@
 
   <footer class="bg-slate-900 text-slate-400 text-sm">
     <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col md:flex-row gap-3 justify-between">
-      <p><span data-company>RAM Electronics</span> · Ciudad de México · Reparación a nivel componente y reacondicionamiento de OLT, ONT y STB.</p>
+      <p><span data-company>RAM Electronics</span> · Ciudad de México · Reparación a nivel componente de OLT, ONT y STB y reacondicionamiento de ONT y STB.</p>
       <p id="footer-privacy"></p>
     </div>
   </footer>
@@ -180,10 +181,12 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
   function setupWhatsApp(number, prefill) {
+    // El servidor ya normaliza el número (código de país + número). Con menos de 11 dígitos falta el código de país
+    // y wa.me abriría otro país (p. ej. 55... es Brasil): en ese caso se usa el formulario.
     const digits = String(number || "").replace(/\D/g, "");
     const text = prefill + (campaign ? ` Código: ${campaign}` : "");
     document.querySelectorAll("[data-wa]").forEach(a => {
-      if (digits.length >= 10) {
+      if (digits.length >= 11 && digits.length <= 15) {
         a.href = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
         a.target = "_blank"; a.rel = "noopener";
       } else {
@@ -256,6 +259,19 @@
 
   // Envío del formulario
   const result = document.getElementById("form-result");
+  // Nombre visible de cada campo, para decir dónde está el error que devuelve el servidor.
+  const LABELS = { privacy_consent: "Aviso de privacidad", marketing_opt_in: "Información comercial",
+                   campaign_code: "Código de seguimiento" };
+  const fieldLabel = (name) => {
+    if (LABELS[name]) return LABELS[name];
+    const input = form.elements[name];
+    const span = input && input.closest("label") && input.closest("label").querySelector("span");
+    return span ? span.textContent.replace(/\s*\*\s*$/, "").trim() : name;
+  };
+  const showError = (text) => {
+    result.textContent = text;
+    result.classList.add("text-red-700");
+  };
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     result.className = "md:col-span-2 text-sm";
@@ -263,8 +279,14 @@
       form.reportValidity();
       return;
     }
+    // valueAsNumber lee la notación que acepta el navegador ("1e3" = 1000); parseInt leería 1.
+    const quantity = form.elements.quantity.valueAsNumber;
+    if (!Number.isInteger(quantity)) {
+      showError(`${fieldLabel("quantity")}: escribe un número entero de unidades.`);
+      return;
+    }
     const data = Object.fromEntries(new FormData(form).entries());
-    data.quantity = parseInt(data.quantity, 10);
+    data.quantity = quantity;
     data.privacy_consent = form.elements.privacy_consent.checked;
     data.marketing_opt_in = form.elements.marketing_opt_in.checked;
     for (const k of ["company", "email", "campaign_code", "website"]) if (!data[k]) data[k] = null;
@@ -279,13 +301,17 @@
         form.reset();
         if (campaign) form.elements.campaign_code.value = campaign;
       } else {
-        const detail = Array.isArray(body.detail) ? body.detail.map(d => (d.msg || "").replace(/^Value error, /, "")).join(" · ") : (body.detail || "Revisa los datos e intenta de nuevo.");
-        result.textContent = detail;
-        result.classList.add("text-red-700");
+        const detail = Array.isArray(body.detail)
+          ? body.detail.map(d => {
+              const msg = (d.msg || "").replace(/^Value error, /, "");
+              const loc = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : null;
+              return typeof loc === "string" && loc !== "body" ? `${fieldLabel(loc)}: ${msg}` : msg;
+            }).join(" · ")
+          : (body.detail || "Revisa los datos e intenta de nuevo.");
+        showError(detail);
       }
     } catch (e) {
-      result.textContent = "No se pudo enviar. Revisa tu conexión e intenta de nuevo.";
-      result.classList.add("text-red-700");
+      showError("No se pudo enviar. Revisa tu conexión e intenta de nuevo.");
     } finally {
       btn.disabled = false;
     }

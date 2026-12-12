@@ -5,16 +5,21 @@ Usa exactamente el mismo QualifierAgent que el webhook: misma KB, mismo guardarr
 Con ANTHROPIC_API_KEY responde Claude (con grounding a la KB); sin ella (o con --offline) responde la KB local.
 
 Por seguridad la consola NO envía nada hacia afuera: los mensajes de WhatsApp y el webhook de notificaciones quedan
-simulados aunque estén configurados en .env (usa --notificar para permitirlos). Las notificaciones siempre se
-escriben en data/notificaciones/. Por defecto usa una base separada, data/chat_cli.db, para no mezclar pruebas con
-leads reales (cámbiala con --db).
+simulados aunque estén configurados en .env (usa --notificar para permitirlos). Por defecto usa una base separada,
+data/chat_cli.db, para no mezclar pruebas con leads reales (cámbiala con --db), y escribe los avisos en una carpeta
+propia junto a esa base (data/notificaciones_cli/): los folios de la consola empiezan en RAM-000001 igual que los
+reales y no deben tocar los avisos de data/notificaciones/. La base y los avisos llevan datos personales: si quedan
+dentro de un repositorio git en una ruta que git no ignora, la consola lo advierte.
+
+Si repites una conversación que ya registró un lead (p. ej. --demo dos veces en menos de 24 h con la misma base), el
+agente reconoce la solicitud duplicada y no crea otro lead ni otro aviso; usa otra --db para empezar de cero.
 
 Uso:
     python scripts/test_chat_cli.py                       # conversación interactiva
     python scripts/test_chat_cli.py --demo                # conversación de ejemplo completa (lead con OLT-01)
     python scripts/test_chat_cli.py --offline --demo      # lo mismo sin llamar a la API de Anthropic
     python scripts/test_chat_cli.py --mensajes "Hola, vengo del video ONT-02" "¿Cuánto cuesta?"
-    python scripts/test_chat_cli.py --debug               # muestra etapa, datos capturados y guardarraíl
+    python scripts/test_chat_cli.py --debug               # muestra origen, etapa, datos capturados y guardarraíl
 
 Comandos dentro de la conversación: /estado  /leads  /reiniciar  /ayuda  /salir
 """
@@ -24,8 +29,10 @@ import argparse
 import dataclasses
 import json
 import logging
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -73,15 +80,52 @@ def show_leads(c: Container) -> None:
               f"{lead['campaign_code'] or '-'}")
 
 
-def turn(c: Container, contact: str, text: str, debug: bool) -> None:
-    print(f"\nTú: {text}")
-    reply = c.agent.handle_message(contact, text, channel="cli", profile_name="Prueba consola")
+def show_reply(c: Container, reply: Any, debug: bool) -> None:
     print(f"Bot: {reply.text}" if reply.text else "Bot: (sin respuesta)")
     if debug:
         extra = f" · guardarraíl: {', '.join(reply.guardrail_rules)}" if reply.guardrail_rules else ""
+        slots = reply.meta.get("slots") or {}
+        datos = " · ".join(f"{FIELD_LABELS.get(k, k)}: {v}" for k, v in slots.items()) or "ninguno"
         print(f"  [origen: {reply.source} · etapa: {reply.stage}{extra}]")
-    if reply.folio:
+        print(f"  [datos capturados: {datos}]")
+    if reply.lead_id is not None:
         print(f"  >> Lead registrado {reply.folio}. Notificación en {c.settings.notifications_dir}")
+    elif reply.folio:
+        print(f"  >> Solicitud ya registrada con folio {reply.folio} (duplicada): no se creó otro lead ni otro aviso. "
+              "Usa otra --db para empezar de cero.")
+
+
+def turn(c: Container, contact: str, text: str, debug: bool) -> None:
+    print(f"\nTú: {text}")
+    show_reply(c, c.agent.handle_message(contact, text, channel="cli", profile_name="Prueba consola"), debug)
+
+
+def unignored_in_git(path: Path) -> bool:
+    """¿La ruta queda dentro de un repositorio git y git NO la ignora? (git status la mostraría lista para git add)."""
+    folder = next((p for p in (path, *path.parents) if p.is_dir()), None)
+    if folder is None:
+        return False
+    try:
+        top = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, timeout=10)
+        if top.returncode != 0:
+            return False
+        check = subprocess.run(["git", "-C", top.stdout.strip(), "check-ignore", "-q", "--no-index", str(path)],
+                               capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):  # sin git: no hay a quién advertir
+        return False
+    return check.returncode == 1
+
+
+def warn_if_unignored(db_path: Path, notifications_dir: Path) -> list[Path]:
+    """Advierte (stderr) si la base o los avisos de la consola, que llevan nombres, teléfonos y síntomas, quedarían
+    dentro de un repositorio git sin estar ignorados."""
+    expuestos = [p for p in (db_path, notifications_dir / "lead_RAM-000001.md") if unignored_in_git(p)]
+    for p in expuestos:
+        print(f"AVISO: {p} queda dentro de un repositorio git y git no lo ignora. La consola guarda ahí datos "
+              "personales (nombre, teléfono, síntomas): usa --db dentro de data/ o agrega la ruta a .gitignore antes "
+              "de hacer git add.", file=sys.stderr)
+    return expuestos
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,12 +137,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--db", type=Path, default=ROOT / "data" / "chat_cli.db", help="base SQLite a usar")
     p.add_argument("--notificar", action="store_true",
                    help="permitir notificaciones reales (WhatsApp a ventas y webhook) si están configuradas")
-    p.add_argument("--debug", action="store_true", help="mostrar etapa, datos y reglas del guardarraíl")
+    p.add_argument("--debug", action="store_true",
+                   help="mostrar origen de la respuesta, etapa, datos capturados y reglas del guardarraíl")
     args = p.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO if args.debug else logging.WARNING, format="  %(levelname)s %(message)s")
     settings = load_settings()
-    overrides: dict[str, object] = {"db_path": args.db.resolve()}
+    db_path = args.db.resolve()
+    overrides: dict[str, object] = {"db_path": db_path, "notifications_dir": db_path.parent / "notificaciones_cli",
+                                     "inbound_workers": 0}
     if not args.notificar:
         overrides |= {"whatsapp_token": "", "notify_webhook_url": ""}
     if args.offline:
@@ -107,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     c = build_container(settings)
 
     print(f"RAM Electronics · consola del agente · {json.dumps(settings.describe(), ensure_ascii=False)}")
-    print(f"Base: {settings.db_path} · contacto: {args.usuario}")
+    print(f"Base: {settings.db_path} · avisos: {settings.notifications_dir} · contacto: {args.usuario}")
+    warn_if_unignored(settings.db_path, settings.notifications_dir)
 
     scripted = DEMO if args.demo else args.mensajes
     if scripted:
@@ -140,13 +188,8 @@ def main(argv: list[str] | None = None) -> int:
             c.db.delete_conversation(args.usuario)
             print("  Conversación reiniciada.")
         else:
-            reply = c.agent.handle_message(args.usuario, text, channel="cli", profile_name="Prueba consola")
-            print(f"Bot: {reply.text}" if reply.text else "Bot: (sin respuesta)")
-            if args.debug:
-                extra = f" · guardarraíl: {', '.join(reply.guardrail_rules)}" if reply.guardrail_rules else ""
-                print(f"  [origen: {reply.source} · etapa: {reply.stage}{extra}]")
-            if reply.folio:
-                print(f"  >> Lead registrado {reply.folio}. Notificación en {c.settings.notifications_dir}")
+            show_reply(c, c.agent.handle_message(args.usuario, text, channel="cli", profile_name="Prueba consola"),
+                       args.debug)
 
 
 if __name__ == "__main__":

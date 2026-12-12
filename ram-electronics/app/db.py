@@ -5,10 +5,12 @@ Una conexión por operación (sqlite3 es seguro así entre hilos) en modo WAL. L
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -82,6 +84,34 @@ def utcnow() -> str:
 
 def folio(lead_id: int) -> str:
     return f"RAM-{lead_id:06d}"
+
+
+def contact_keys(contact_id: str | None) -> tuple[str, ...]:
+    """Formas en que puede estar guardado el mismo número. WhatsApp todavía manda el wa_id de muchos celulares de
+    México con el formato anterior, 521 + 10 dígitos, y el formulario de la landing lo guarda como 52 + 10 dígitos
+    (normalize_phone). Ronda 5: sin esta equivalencia, la baja por WhatsApp no cancelaba la solicitud del formulario
+    del mismo número ni la nombraba en el aviso. Un BSUID u otro formato se queda solo."""
+    cid = contact_id or ""
+    if re.fullmatch(r"521\d{10}", cid):
+        return (cid, "52" + cid[3:])
+    if re.fullmatch(r"52\d{10}", cid):
+        return (cid, "521" + cid[2:])
+    return (cid,)
+
+
+def contact_clause(contact_id: str | None) -> tuple[str, tuple[str, ...]]:
+    """Condición SQL 'contact_id IN (?, ?)' con las formas de contact_keys y sus parámetros."""
+    keys = contact_keys(contact_id)
+    return f"contact_id IN ({', '.join('?' * len(keys))})", keys
+
+
+def fingerprint(value: Any) -> str | None:
+    """Forma normalizada de un dato de texto para deduplicar: sin acentos, minúsculas y solo letras y dígitos
+    separados por un espacio ('NO ENCIENDEN.' -> 'no encienden'). None se queda como None."""
+    if value is None:
+        return None
+    text = "".join(c for c in unicodedata.normalize("NFD", str(value)) if unicodedata.category(c) != "Mn").lower()
+    return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
 @dataclass
@@ -176,16 +206,19 @@ class Database:
             con.execute("DELETE FROM messages WHERE contact_id = ?", (contact_id,))
 
     # ------------------------------------------------------------------------------------ mensajes
-    def add_message(self, contact_id: str, direction: str, text: str, meta: dict[str, Any] | None = None) -> None:
+    def add_message(self, contact_id: str, direction: str, text: str, meta: dict[str, Any] | None = None) -> int:
+        """Guarda un mensaje y devuelve su id (creciente: marca desde dónde empieza una captura)."""
         with self.connect() as con:
-            con.execute("INSERT INTO messages(contact_id, direction, text, created_at, meta_json) VALUES (?,?,?,?,?)",
-                        (contact_id, direction, text, utcnow(), json.dumps(meta, ensure_ascii=False) if meta else None))
+            cur = con.execute("INSERT INTO messages(contact_id, direction, text, created_at, meta_json) VALUES (?,?,?,?,?)",
+                              (contact_id, direction, text, utcnow(), json.dumps(meta, ensure_ascii=False) if meta else None))
+            return int(cur.lastrowid or 0)
 
-    def recent_messages(self, contact_id: str, limit: int) -> list[dict[str, str]]:
+    def recent_messages(self, contact_id: str, limit: int) -> list[dict[str, Any]]:
+        """Últimos `limit` mensajes del contacto, del más antiguo al más reciente: {'id', 'direction', 'text'}."""
         with self.connect() as con:
-            rows = con.execute("SELECT direction, text FROM messages WHERE contact_id = ? ORDER BY id DESC LIMIT ?",
+            rows = con.execute("SELECT id, direction, text FROM messages WHERE contact_id = ? ORDER BY id DESC LIMIT ?",
                                (contact_id, limit)).fetchall()
-        return [{"direction": r["direction"], "text": r["text"]} for r in reversed(rows)]
+        return [{"id": r["id"], "direction": r["direction"], "text": r["text"]} for r in reversed(rows)]
 
     # ------------------------------------------------------------------------------------ leads
     def insert_lead(self, lead: dict[str, Any]) -> int:
@@ -206,10 +239,39 @@ class Database:
         with self.connect() as con:
             con.execute("UPDATE leads SET summary = ? WHERE id = ?", (summary, lead_id))
 
+    def update_lead_status(self, lead_id: int, status: str) -> None:
+        with self.connect() as con:
+            con.execute("UPDATE leads SET status = ? WHERE id = ?", (status, lead_id))
+
+    def find_duplicate_lead(self, lead: dict[str, Any], hours: int = 24) -> int | None:
+        """Lead activo del mismo contacto con los mismos 5 datos registrado en las últimas `hours` horas. Los textos
+        se comparan normalizados (sin acentos, sin mayúsculas y con la puntuación colapsada): 'NO ENCIENDEN' y 'no
+        encienden.' son el mismo lote."""
+        since = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+        with self.connect() as con:
+            rows = con.execute(
+                "SELECT id, equipment_type, brand_model, quantity, symptoms, location FROM leads "
+                "WHERE contact_id = ? AND channel = ? AND created_at >= ? AND status != 'cancelado_por_cliente' "
+                "AND quantity IS ? ORDER BY id DESC",
+                (lead.get("contact_id"), lead.get("channel"), since, lead.get("quantity"))).fetchall()
+        wanted = [fingerprint(lead.get(k)) for k in ("equipment_type", "brand_model", "symptoms", "location")]
+        for row in rows:
+            if [fingerprint(row[k]) for k in ("equipment_type", "brand_model", "symptoms", "location")] == wanted:
+                return int(row["id"])
+        return None
+
     def get_lead(self, lead_id: int) -> dict[str, Any] | None:
         with self.connect() as con:
             row = con.execute("SELECT * FROM leads WHERE id = ?", (lead_id,)).fetchone()
         return dict(row) if row else None
+
+    def contact_folios(self, contact_id: str) -> list[str]:
+        """Folios de todas las solicitudes registradas del contacto (con las formas de contact_keys), para validar los
+        que cite el bot."""
+        with self.connect() as con:
+            where, keys = contact_clause(contact_id)
+            rows = con.execute(f"SELECT id FROM leads WHERE {where} ORDER BY id", keys).fetchall()
+        return [folio(int(r["id"])) for r in rows]
 
     def list_leads(self, limit: int = 50) -> list[dict[str, Any]]:
         with self.connect() as con:

@@ -23,8 +23,30 @@ from app.textnorm import TOKEN_RE, extract_model_tokens, norm, norm_code, parse_
 
 PLACEHOLDER_RE = re.compile(r"\[COMPLETAR_[A-Z0-9_]*\]?")
 TEMPLATE_VAR_RE = re.compile(r"\{([a-z_]+(?:\.[a-z_]+)+)\}")
+# Folio de una solicitud (db.folio: RAM-000001). No es un modelo de equipo ni una cifra de precio o teléfono.
+FOLIO_RE = re.compile(r"(?<![A-Za-z0-9])RAM[\s_\-‐‑‒–—]?\d{6}(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def mask_folios(text: str) -> str:
+    """Reemplaza los folios RAM-000001 por espacios (misma longitud), para que no cuenten como modelos ni cifras."""
+    return FOLIO_RE.sub(lambda m: " " * len(m.group(0)), text or "")
 UNKNOWN = "NO DISPONIBLE"
 EQUIPMENT_TYPES = ("OLT", "ONT", "STB")
+# Dato de la KB del que puede salir cada cifra y los temas de la oración que lo nombran (ver guardrails.TOPIC_RES).
+NUMBER_FACT_PATHS: dict[str, dict[str, tuple[str, ...]]] = {
+    "days": {
+        "service_times.diagnosis_days": ("diagnostico",),
+        "service_times.repair_days_olt": ("reparacion_olt", "reparacion"),
+        "service_times.repair_days_ont_stb": ("reparacion_ont_stb", "reparacion"),
+        "service_times.express_service": ("urgente",),
+    },
+    "months": {"warranty.months": ("garantia",)},
+    "money": {
+        "pricing.diagnosis_fee": ("diagnostico",),
+        "pricing.reference_prices": ("reparacion", "reparacion_olt", "reparacion_ont_stb"),
+        "pricing.volume_discounts": ("volumen",),
+    },
+}
 REQUIRED_SECTIONS = ("company", "location", "contact", "equipment_types", "brands", "models", "process", "pricing",
                      "service_times", "warranty", "logistics", "commercial", "campaigns", "faqs")
 
@@ -162,7 +184,9 @@ class KnowledgeBase:
         """Modelos mencionados en un texto, separados en confirmados, por confirmar y no listados.
 
         Reconoce modelos de la KB aunque vengan partidos ('MA5800 X7', 'ZXA10 C320') uniendo hasta 3 tokens
-        consecutivos; lo demás que parezca modelo (HG8247Q, X9000) queda como no listado."""
+        consecutivos; lo demás que parezca modelo (HG8247Q, X9000) queda como no listado. Los folios de solicitud
+        (RAM-000001) y los códigos de campaña de la KB, con o sin guion (OLT-04, OLT04), no son modelos."""
+        text = mask_folios(text)
         tokens = [(m.group(0), norm_code(m.group(0))) for m in TOKEN_RE.finditer(text or "")]
         index = {code: m for m in self._models for code in m.codes}
         result: dict[str, list[str]] = {"confirmed": [], "unconfirmed": [], "unlisted": []}
@@ -184,7 +208,7 @@ class KnowledgeBase:
                     break
             else:
                 i += 1
-        for raw in extract_model_tokens(text or ""):
+        for raw in extract_model_tokens(text or "", self.campaigns()):
             if norm_code(raw) not in covered and raw not in result["unlisted"]:
                 result["unlisted"].append(raw)
         return result
@@ -225,9 +249,9 @@ class KnowledgeBase:
         return fallback if is_known(fallback) else "Esa información te la confirma un asesor."
 
     # ------------------------------------------------------------------------------------------------ números permitidos
-    def allowed_numbers(self) -> dict[str, set[int]]:
-        """Números que la KB respalda, por categoría: 'days', 'months', 'money', 'phone'. Un guardarraíl solo deja
-        pasar un plazo, monto o teléfono si su número está aquí."""
+    def number_facts(self) -> dict[str, dict[str, set[int]]]:
+        """Cifras que la KB respalda, por unidad y por dato: {'days': {'service_times.diagnosis_days': {2, 3}}, ...}.
+        El guardarraíl solo acepta una cifra si sale del dato del que habla la oración (NUMBER_FACT_PATHS)."""
         def ints(value: Any) -> set[int]:
             if not is_known(value):
                 return set()
@@ -235,23 +259,26 @@ class KnowledgeBase:
             nums = {int(x.replace(",", "")) for x in re.findall(r"\d{1,3}(?:,\d{3})+|\d+", text)}
             for word in re.findall(r"[a-záéíóú]+", text.lower()):
                 n = parse_int(word)
-                if n is not None and word not in {"un", "una", "uno", "medio", "media", "par"}:
+                if n is not None and norm(word) not in {"un", "una", "uno", "medio", "media", "par"}:
                     nums.add(n)
             return nums
 
-        days: set[int] = set()
-        for key in ("diagnosis_days", "repair_days_olt", "repair_days_ont_stb", "express_service"):
-            days |= ints(self.get(f"service_times.{key}"))
-        money: set[int] = set()
-        for key in ("diagnosis_fee", "reference_prices", "volume_discounts"):
-            money |= ints(self.get(f"pricing.{key}"))
-        phones = {int(re.sub(r"\D", "", str(v))) for v in (self.known("contact.phone"), self.known("contact.whatsapp_number"))
-                  if v and re.sub(r"\D", "", str(v))}
-        return {"days": days, "months": ints(self.get("warranty.months")), "money": money, "phone": phones}
+        return {unit: {path: ints(self.get(path)) for path in paths} for unit, paths in NUMBER_FACT_PATHS.items()}
+
+    def allowed_numbers(self) -> dict[str, set[int]]:
+        """Números que la KB respalda, por categoría ('days', 'months', 'money', 'phone'), sin distinguir el dato."""
+        out: dict[str, set[int]] = {unit: set().union(*facts.values()) if facts else set()
+                                    for unit, facts in self.number_facts().items()}
+        out["phone"] = {int(re.sub(r"\D", "", str(v))) for v in (self.known("contact.phone"),
+                                                                  self.known("contact.whatsapp_number"))
+                        if v and re.sub(r"\D", "", str(v))}
+        return out
 
     def allowed_urls(self) -> set[str]:
+        """URLs que el agente puede citar, tal como están en la KB (sin la diagonal final). No se pasan a minúsculas:
+        el dominio no distingue mayúsculas, pero la ruta sí (un enlace corto maps.app.goo.gl/AbC123 no es /abc123)."""
         urls = {self.known(p) for p in ("location.maps_url", "contact.website", "privacy.notice_url")}
-        return {u.rstrip("/").lower() for u in urls if u}
+        return {str(u).strip().rstrip("/") for u in urls if u}
 
     # ------------------------------------------------------------------------------------------------ vistas
     def sanitized(self) -> dict[str, Any]:

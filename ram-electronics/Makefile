@@ -9,6 +9,7 @@
 # make faqs       regenera data/faqs.md desde la base de conocimiento
 # make leads      lista los leads guardados en data/leads.db
 # make clean      borra cachés (conserva .venv, data/ y output/) · make distclean también borra .venv
+# Requiere Python 3.11 o superior (probado con 3.12 y 3.13); con otro intérprete: make PY=python3.12
 
 PY      ?= python3
 VENV    := .venv
@@ -23,6 +24,9 @@ PIP_OPTS := --quiet --disable-pip-version-check --root-user-action=ignore
 all: $(STAMP)
 
 $(STAMP): requirements.txt requirements-dev.txt
+	@$(PY) -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null || { \
+	  echo "Error: se requiere Python 3.11 o superior y '$(PY)' es: $$($(PY) -V 2>/dev/null || echo 'no encontrado')." >&2; \
+	  echo "Instala Python 3.11+ y crea el entorno con él, p. ej.: make PY=python3.12" >&2; exit 1; }
 	$(PY) -m venv $(VENV)
 	$(BIN)/python -m pip install $(PIP_OPTS) -r requirements-dev.txt
 	touch $(STAMP)

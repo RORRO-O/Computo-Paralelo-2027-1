@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -18,12 +19,33 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.agents import whatsapp_qualifier  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.knowledge import KnowledgeBase  # noqa: E402
 from app.llm import AgentTurn, FakeLLM, LeadData  # noqa: E402
 from app.main import Container, build_container  # noqa: E402
+from app.textnorm import _quantity_scan_cached  # noqa: E402
 
 KB_PATH = ROOT / "data" / "knowledge_base.json"
+
+
+@pytest.fixture(autouse=True)
+def _cache_de_cantidades_vacia() -> None:
+    """Integrador, ronda 7: cada prueba empieza con la caché de _quantity_scan vacía. Así las pruebas de rendimiento
+    miden el escaneo en frío aunque otra prueba ya haya escaneado el mismo texto."""
+    _quantity_scan_cached.cache_clear()
+
+
+# Integrador, ronda 8 (GB2 r7gb-hoy-09): un miércoles hábil. Con él 'hoy' y 'mañana' caen entre semana y ninguna
+# prueba depende del día en que corre.
+HOY_DE_PRUEBA = date(2026, 12, 9)
+
+
+@pytest.fixture(autouse=True)
+def _hoy_fijo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """El calificador pasa al guardarraíl la fecha de la Ciudad de México (local_today); en pruebas es HOY_DE_PRUEBA.
+    Una prueba que necesita otro día construye el agente con `today=` o reemplaza `container.agent._today_fn`."""
+    monkeypatch.setattr(whatsapp_qualifier, "local_today", lambda: HOY_DE_PRUEBA)
 
 
 @pytest.fixture(scope="session")
@@ -68,6 +90,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         phone_number_id="", heygen_api_key="", heygen_avatar_id="", heygen_voice_id="", notify_webhook_url="",
         sales_whatsapp_to="", kb_path=KB_PATH, db_path=tmp_path / "leads.db",
         notifications_dir=tmp_path / "notificaciones", scripts_output_dir=tmp_path / "guiones",
+        inbound_workers=0,  # en pruebas los mensajes del webhook se procesan en línea, sin hilos
     )
     base.update(overrides)
     return Settings(**base)

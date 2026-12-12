@@ -2,7 +2,7 @@
 name = "ram-electronics-automation"
 version = "0.1.0"
 description = "Prospección y atención automatizada de RAM Electronics: agente de WhatsApp, guiones para HeyGen y landing B2B"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

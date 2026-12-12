@@ -20,8 +20,8 @@
   },
   "company": {
     "name": "RAM Electronics",
-    "tagline": "Reparación a nivel componente y reacondicionamiento de equipo de telecomunicaciones",
-    "description": "Laboratorio en la Ciudad de México especializado en reparación a nivel componente de tarjetas electrónicas (PCB) y en reacondicionamiento de equipo de telecomunicaciones: OLT, ONT y STB.",
+    "tagline": "Reparación a nivel componente de equipo de telecomunicaciones y reacondicionamiento de ONT y STB",
+    "description": "Laboratorio en la Ciudad de México especializado en reparación a nivel componente de tarjetas electrónicas (PCB) de OLT, ONT y STB, y en reacondicionamiento de ONT y STB.",
     "target_customers": [
       "Proveedores de internet (ISP y WISP)",
       "Cableras y operadores de TV de paga",
@@ -365,7 +365,7 @@
     "notice_url": "[COMPLETAR_URL_AVISO_DE_PRIVACIDAD]",
     "data_controller": "[COMPLETAR_RAZON_SOCIAL_RESPONSABLE]",
     "arco_contact": "[COMPLETAR_CORREO_DATOS_PERSONALES]",
-    "nota": "LFPDPPP 2025 (DOF 20-03-2025), art. 16 fr. II: el aviso simplificado del formulario y del bot debe decir quién es el responsable y su domicilio (location.address), qué datos se piden, para qué, cómo limitar su uso o ejercer derechos ARCO (arco_contact) y dónde está el aviso integral (notice_url). Llena estos campos antes de publicar."
+    "_nota": "LFPDPPP 2025 (DOF 20-03-2025), art. 16 fr. II: el aviso simplificado del formulario y del bot debe decir quién es el responsable y su domicilio (location.address), qué datos se piden, para qué, cómo limitar su uso o ejercer derechos ARCO (arco_contact) y dónde está el aviso integral (notice_url). Llena estos campos antes de publicar."
   },
   "campaigns": [
     {
@@ -415,8 +415,8 @@
         "reacondicionan",
         "servicios"
       ],
-      "answer": "Reparamos a nivel componente y reacondicionamos equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores). Trabajamos con ISPs, cableras e integradores.",
-      "answer_if_missing": "Reparamos a nivel componente y reacondicionamos OLT, ONT y STB para ISPs, cableras e integradores."
+      "answer": "Reparamos a nivel componente equipo de telecomunicaciones: OLT (chasis, tarjetas de control, tarjetas PON y fuentes de poder), ONT y STB (decodificadores), y reacondicionamos ONT y STB. Trabajamos con ISPs, cableras e integradores.",
+      "answer_if_missing": "Reparamos a nivel componente OLT, ONT y STB, y reacondicionamos ONT y STB, para ISPs, cableras e integradores."
     },
     {
       "id": "faq_marcas",
